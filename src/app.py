@@ -1,4 +1,4 @@
-import hmac,json,os,secrets
+import hmac,json,os,secrets,hashlib,urllib.parse,urllib.request,urllib.error
 from functools import wraps
 from flask import Flask,jsonify,request,render_template,redirect,url_for,session,flash
 from dotenv import load_dotenv
@@ -126,12 +126,87 @@ def api_add_lead():
  try:lid,created,priority=save_lead(d,source)
  except ValueError as e:return jsonify(error=str(e)),400
  return jsonify(id=lid,created=created,priority=priority),201 if created else 200
-@app.post("/api/webhooks/<provider>")
-def webhook(provider):
- if provider not in ("meta","google","own-form"):return jsonify(error="unsupported provider"),404
+def google_lead_to_record(payload):
+ cols={}
+ for item in payload.get("user_column_data",[]) or []:
+  key=clean(item.get("column_id"),80).upper()
+  val=clean(item.get("string_value"),1000)
+  if key and val: cols[key]=val
+ def pick(*keys):
+  for key in keys:
+   if cols.get(key): return cols[key]
+  return ""
+ full=pick("FULL_NAME")
+ if not full: full=" ".join(x for x in (pick("FIRST_NAME"),pick("LAST_NAME")) if x)
+ consent=pick("CONTACT_CONSENT","CONSENT_TO_CONTACT","CONTACT_PERMISSION").casefold() in ("yes","true","1","agree","i agree")
+ return {"full_name":full,"phone":pick("PHONE_NUMBER","PHONE_NUMBER_VERIFIED"),"email":pick("EMAIL","WORK_EMAIL"),"property_type":pick("PROPERTY_TYPE","CATEGORY"),"buyer_type":pick("CATEGORY","SERVICE"),"preferred_area":pick("PREFERRED_LOCATION","PROPERTY_COMMUNITY"),"purchase_timeline":pick("PURCHASE_TIMELINE","NEXT_PLANNED_PURCHASE"),"message":"Google Ads lead form · "+clean(payload.get("lead_source"),80),"external_id":clean(payload.get("lead_id"),180) or None,"consent_to_contact":consent}
+
+def verify_meta_signature(raw, signature):
+ secret=os.getenv("META_APP_SECRET","")
+ if not secret or not signature.startswith("sha256="): return False
+ expected="sha256="+hmac.new(secret.encode(),raw,hashlib.sha256).hexdigest()
+ return hmac.compare_digest(expected,signature)
+
+def fetch_meta_lead(lead_id):
+ token=os.getenv("META_PAGE_ACCESS_TOKEN","")
+ if not token: raise RuntimeError("Meta Page access token is not configured")
+ version=os.getenv("META_GRAPH_API_VERSION","v24.0")
+ query=urllib.parse.urlencode({"fields":"id,created_time,field_data","access_token":token})
+ url=f"https://graph.facebook.com/{version}/{urllib.parse.quote(lead_id)}?{query}"
+ req=urllib.request.Request(url,headers={"Accept":"application/json"})
+ with urllib.request.urlopen(req,timeout=15) as response: payload=json.loads(response.read().decode("utf-8"))
+ fields={}
+ for item in payload.get("field_data",[]) or []:
+  name=clean(item.get("name"),80).casefold()
+  values=item.get("values") or []
+  if name and values: fields[name]=clean(values[0],1000)
+ consent=fields.get("contact_consent",fields.get("consent_to_contact","")).casefold() in ("yes","true","1","agree","i agree")
+ return {"full_name":fields.get("full_name",""),"phone":fields.get("phone_number",""),"email":fields.get("email",""),"property_type":fields.get("property_type",""),"buyer_type":fields.get("buyer_type",""),"preferred_area":fields.get("preferred_area",fields.get("location","")),"purchase_timeline":fields.get("purchase_timeline",""),"message":"Meta Lead Ads","external_id":lead_id,"consent_to_contact":consent}
+
+@app.route("/api/webhooks/meta",methods=["GET","POST"])
+def meta_webhook():
+ if request.method=="GET":
+  verify=os.getenv("META_VERIFY_TOKEN","")
+  if request.args.get("hub.mode")=="subscribe" and verify and hmac.compare_digest(request.args.get("hub.verify_token",""),verify):
+   return request.args.get("hub.challenge",""),200,{"Content-Type":"text/plain"}
+  return "Forbidden",403
+ raw=request.get_data(cache=True)
+ if not verify_meta_signature(raw,request.headers.get("X-Hub-Signature-256","")): return jsonify(error="invalid signature"),401
+ try: payload=json.loads(raw.decode("utf-8"))
+ except (ValueError,UnicodeDecodeError): return jsonify(error="invalid JSON"),400
+ if payload.get("object")!="page": return jsonify(status="ignored"),200
+ try:
+  for entry in payload.get("entry",[]) or []:
+   for change in entry.get("changes",[]) or []:
+    value=change.get("value",{}) or {}
+    if change.get("field")!="leadgen" or not value.get("leadgen_id"): continue
+    lead_id=clean(value.get("leadgen_id"),180)
+    data=fetch_meta_lead(lead_id)
+    save_lead(data,"meta")
+ except (RuntimeError,urllib.error.URLError,ValueError,KeyError) as exc:
+  app.logger.exception("Meta lead webhook processing failed")
+  return jsonify(error="lead retrieval temporarily failed"),502
+ return jsonify(status="received"),200
+
+@app.post("/api/webhooks/google")
+def google_webhook():
+ secret=os.getenv("GOOGLE_LEAD_WEBHOOK_SECRET","")
+ payload=request.get_json(silent=True) or {}
+ if not secret or not hmac.compare_digest(clean(payload.get("google_key"),500),secret):
+  return jsonify(message="Invalid Google webhook key"),401
+ if payload.get("is_test") is True: return jsonify({}),200
+ try:
+  data=google_lead_to_record(payload)
+  save_lead(data,"google")
+ except (ValueError,TypeError):
+  return jsonify(message="Invalid lead payload"),400
+ return jsonify({}),200
+
+@app.post("/api/webhooks/own-form")
+def own_form_webhook():
  secret=os.getenv("WEBHOOK_SECRET","")
  if not secret or not hmac.compare_digest(request.headers.get("X-Webhook-Secret",""),secret):return jsonify(error="unauthorized"),401
- try:lid,created,priority=save_lead(request.get_json(silent=True) or {},provider)
+ try:lid,created,priority=save_lead(request.get_json(silent=True) or {},"own-form")
  except ValueError as e:return jsonify(error=str(e)),400
  return jsonify(id=lid,created=created,priority=priority),201 if created else 200
 @app.get("/api/notifications")
