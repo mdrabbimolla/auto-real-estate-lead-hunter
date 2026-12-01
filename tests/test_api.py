@@ -91,3 +91,19 @@ def test_admin_can_add_manual_lead(client):
  response=client.post("/leads/new",data={"csrf_token":token,"full_name":"Manual Buyer","phone":"+8801700000000","property_type":"Flat","preferred_area":"Rampura","consent_to_contact":"1"})
  assert response.status_code==302 and response.location.endswith("/leads")
  assert b"Manual Buyer" in client.get("/leads").data
+
+def test_connections_page_shows_provider_setup_without_secrets(client,monkeypatch):
+ monkeypatch.setenv("META_VERIFY_TOKEN","verify-secret")
+ monkeypatch.setenv("META_APP_SECRET","app-secret")
+ monkeypatch.setenv("META_PAGE_ACCESS_TOKEN","page-token")
+ monkeypatch.setenv("GOOGLE_LEAD_WEBHOOK_SECRET","google-secret")
+ client.get("/login")
+ with client.session_transaction() as s: token=s["csrf_token"]
+ client.post("/login",data={"csrf_token":token,"username":"owner","password":"strong-test-password"})
+ response=client.get("/connections")
+ assert response.status_code==200
+ assert b"Facebook / Meta" in response.data
+ assert b"Google Ads" in response.data
+ assert b"/api/webhooks/meta" in response.data
+ assert b"/api/webhooks/google" in response.data
+ assert b"page-token" not in response.data and b"app-secret" not in response.data
