@@ -32,7 +32,7 @@ The authenticated `/connections` page displays provider callback URLs, readiness
 The system must not scrape private profiles/groups, bypass logins or CAPTCHAs, harvest personal phone numbers from unrelated public pages, or send unsolicited messages. Contact details are collected through the owner's own form only when the person actively submits the form and agrees to contact. Provider data may be accepted only after the appropriate provider permissions and consent requirements are satisfied. Public-site monitoring must be limited to explicitly approved sources whose terms and robots policies permit it.
 
 ## Android direction
-The current interface is responsive and installable as a web app when hosted on HTTPS. A signed APK build and device testing are still required before calling this an Android app release. A free hosting tier may sleep and cannot guarantee continuous 24/7 collection.
+The current interface is responsive and installable as a web app when hosted on HTTPS. An Android WebView shell and a GitHub Actions debug-APK build workflow are now included. The APK requires the owner to enter a deployed HTTPS backend URL on first launch. It is not a self-contained offline app, and the debug APK is not a signed production release. Real-device testing and a stable backend are still required. A free hosting tier may sleep and cannot guarantee continuous 24/7 collection.
 
 ## Tests
 Run `pytest -q`. The GitHub Actions workflow runs tests on pushes and pull requests to `main`.
