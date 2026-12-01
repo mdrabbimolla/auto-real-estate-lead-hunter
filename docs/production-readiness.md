@@ -1,22 +1,22 @@
 # Production and provider setup
 
 ## What is ready in this repository
-The owner-facing web app, login, lead intake form, project records, buyer scoring, project matching, in-app hot-lead notifications, API authentication, CSRF checks, SQLite persistence for a single running instance, and automated tests are implemented.
+The owner-facing web app, login, owner-only manual lead entry, public consent-based lead intake form, project records, buyer scoring, project matching, in-app hot-lead notifications, API authentication, CSRF checks, SQLite persistence for a single running instance, and provider webhook handlers are implemented.
 
-The latest verified GitHub Actions run completed successfully: 11 tests passed.
+The automated suite covers the current owner app, lead scoring, project matching, form consent, Google webhook validation and deduplication, Meta webhook challenge handling, and manual lead entry. The current commit is being re-tested by GitHub Actions.
 
 ## Facebook Lead Ads
-A generic protected webhook endpoint exists, but it is not a production Meta integration. Before enabling it, the owner must have:
+The Meta webhook handler now supports the official verification challenge, validates X-Hub-Signature-256 with the Meta App Secret, and retrieves each leadgen event through the Graph API. It is not connected until the owner has:
 - A Meta developer app and a Facebook Page that owns the Lead Ads forms.
 - The necessary Page and Lead Ads permissions approved for the app.
 - A publicly reachable HTTPS webhook and Meta webhook verification/subscription configured.
 - The Page access token and app secret stored in the server's secret environment.
 - A tested official Graph API lead retrieval and Meta signature verification adapter using X-Hub-Signature-256.
 
-The current shared-secret webhook must not be treated as a substitute for Meta's signature verification or Graph API authorization.
+Do not paste Meta secrets into chat or commit them to GitHub. Store them only as private deployment environment variables.
 
 ## Google Lead Forms
-A generic protected webhook endpoint exists, but it is not a production Google Ads integration. Before enabling it, the owner must have:
+The Google Ads Lead Form handler now validates google_key, maps the documented user_column_data fields, acknowledges test events, and deduplicates using lead_id. It is not connected until the owner has:
 - Access to the Google Ads account containing the lead form assets.
 - Required Google Ads API access and authorization.
 - A publicly reachable HTTPS webhook configured in the lead form asset.
