@@ -46,6 +46,7 @@ def test_public_form_requires_consent_and_csrf(client):
  assert client.post("/lead-form",data={"csrf_token":token,"website":"spam","consent_to_contact":"1"}).status_code==400
 
 def test_all_html_pages_render(client):
+ client.get("/login")
  with client.session_transaction() as s: token=s["csrf_token"]
  client.post("/login",data={"csrf_token":token,"username":"owner","password":"strong-test-password"})
  assert client.get("/").status_code==200
