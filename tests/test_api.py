@@ -82,3 +82,12 @@ def test_meta_webhook_verification_challenge(client,monkeypatch):
  response=client.get("/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=12345")
  assert response.status_code==200 and response.text=="12345"
  assert client.get("/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=12345").status_code==403
+
+def test_admin_can_add_manual_lead(client):
+ client.get("/login")
+ with client.session_transaction() as s: token=s["csrf_token"]
+ client.post("/login",data={"csrf_token":token,"username":"owner","password":"strong-test-password"})
+ with client.session_transaction() as s: token=s["csrf_token"]
+ response=client.post("/leads/new",data={"csrf_token":token,"full_name":"Manual Buyer","phone":"+8801700000000","property_type":"Flat","preferred_area":"Rampura","consent_to_contact":"1"})
+ assert response.status_code==302 and response.location.endswith("/leads")
+ assert b"Manual Buyer" in client.get("/leads").data
