@@ -32,6 +32,7 @@ def health(): return jsonify(status="ok",service="auto-real-estate-lead-hunter")
 @app.route("/login",methods=["GET","POST"])
 def login():
  if request.method=="POST":
+  if not csrf_ok(): return "Invalid CSRF token",400
   u,p=os.getenv("ADMIN_USERNAME",""),os.getenv("ADMIN_PASSWORD","")
   if u and p and hmac.compare_digest(clean(request.form.get("username"),100),u) and hmac.compare_digest(request.form.get("password",""),p):
    session.clear();session["authenticated"]=True;session["csrf_token"]=secrets.token_urlsafe(32);return redirect("/")
@@ -148,6 +149,7 @@ def leads_page():
 @app.route("/lead-form",methods=["GET","POST"])
 def lead_form():
  if request.method=="POST":
+  if not csrf_ok() or request.form.get("website"): return "Invalid form submission",400
   if not request.form.get("consent_to_contact"):flash("যোগাযোগের সম্মতি দিতে হবে।","error");return redirect("/lead-form")
   try:save_lead(request.form.to_dict(),"own-form");flash("ধন্যবাদ। আপনার তথ্য জমা হয়েছে।","success");return redirect("/lead-form")
   except ValueError:flash("বাজেটের তথ্য সঠিক নয়।","error")
