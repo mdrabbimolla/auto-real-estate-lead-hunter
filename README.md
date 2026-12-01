@@ -4,7 +4,7 @@ Android-first lead intake and buyer-intent management for Dhaka real estate.
 
 ## Implemented in the current foundation
 - Owner login using environment-configured credentials and secure session-cookie settings.
-- Mobile-first dashboard, lead list, project manager and public consent-based lead form.
+- Mobile-first dashboard, lead list, project manager, authenticated provider connection centre (`/connections`) and public consent-based lead form.
 - SQLite storage for projects, leads, project matches and notifications.
 - Transparent 0-100 buyer-intent scoring with hot, warm and cold priorities.
 - Automatic project matching using area, property type and budget overlap.
@@ -17,7 +17,7 @@ Android-first lead intake and buyer-intent management for Dhaka real estate.
 ## Not yet live
 This repository is not yet a production deployment or an APK. Meta and Google webhook handlers are implemented, but neither provider is connected until you configure the official app/page permissions, HTTPS callback URL, provider-side webhook and private credentials. Meta lead retrieval requires a valid Page access token and App Secret. Google requires a Lead Form webhook URL and matching key. No public website crawler, background scheduler, Android push notification service or 24/7 collector is enabled yet.
 
-Provider connections require the owner's official app/page permissions, provider-side configuration and secrets stored in deployment environment variables. Never paste secrets into chat or commit them to GitHub.
+The authenticated `/connections` page displays provider callback URLs, readiness indicators and setup links without exposing secrets. Provider connections still require the owner's official app/page permissions, provider-side configuration and secrets stored in deployment environment variables. Never paste secrets into chat or commit them to GitHub.
 
 ## Local setup
 1. Install Python 3.11 or newer.
