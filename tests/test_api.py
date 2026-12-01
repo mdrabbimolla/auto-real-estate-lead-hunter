@@ -33,3 +33,13 @@ def test_project_match_and_hot_notification(client):
  lead=client.get("/api/leads",headers=h).json[0]
  assert lead["priority"]=="hot" and lead["project_matches"][0]["name"]=="Banasree Flat"
  assert client.get("/api/notifications",headers=h).json[0]["title"]=="নতুন Hot Buyer Lead"
+
+def test_public_form_requires_consent_and_csrf(client):
+ page=client.get("/lead-form")
+ assert page.status_code==200
+ with client.session_transaction() as s:token=s["csrf_token"]
+ bad=client.post("/lead-form",data={"csrf_token":token,"full_name":"Test"})
+ assert bad.status_code==302
+ good=client.post("/lead-form",data={"csrf_token":token,"full_name":"Test Buyer","consent_to_contact":"1","preferred_area":"Dhaka"})
+ assert good.status_code==302
+ assert client.post("/lead-form",data={"csrf_token":token,"website":"spam","consent_to_contact":"1"}).status_code==400
