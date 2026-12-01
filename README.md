@@ -8,12 +8,14 @@ Android-first lead intake and buyer-intent management for Dhaka real estate.
 - SQLite storage for projects, leads, project matches and notifications.
 - Transparent 0-100 buyer-intent scoring with hot, warm and cold priorities.
 - Automatic project matching using area, property type and budget overlap.
-- Protected JSON API using a bearer token and shared-secret webhook intake endpoints.
+- Protected JSON API using a bearer token.
+- Google Ads Lead Form webhook with Google key validation, payload mapping, test-event acknowledgement and lead-ID deduplication.
+- Meta Page webhook verification challenge, SHA-256 App Secret signature validation, and Lead Ads Graph API retrieval using a Page access token.
 - Duplicate protection for provider event IDs while allowing multiple manual leads without an external ID.
 - GitHub Actions test workflow.
 
 ## Not yet live
-This repository is not yet a production deployment or an APK. Facebook Lead Ads and Google Lead Forms are not connected. Webhook routes are generic intake endpoints, not verified Meta or Google integrations. No public website crawler, background scheduler, Android push notification service or 24/7 collector is enabled yet.
+This repository is not yet a production deployment or an APK. Meta and Google webhook handlers are implemented, but neither provider is connected until you configure the official app/page permissions, HTTPS callback URL, provider-side webhook and private credentials. Meta lead retrieval requires a valid Page access token and App Secret. Google requires a Lead Form webhook URL and matching key. No public website crawler, background scheduler, Android push notification service or 24/7 collector is enabled yet.
 
 Provider connections require the owner's official app/page permissions, provider-side configuration and secrets stored in deployment environment variables. Never paste secrets into chat or commit them to GitHub.
 
