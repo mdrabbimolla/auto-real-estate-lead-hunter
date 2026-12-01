@@ -231,6 +231,21 @@ def mark_all_notifications_read():
  if not csrf_ok(): return "Invalid CSRF token",400
  with connect() as db: db.execute("UPDATE notifications SET is_read=1 WHERE is_read=0")
  return redirect("/notifications")
+@app.route("/leads/new",methods=["GET","POST"])
+@require_login
+def new_lead_page():
+ if request.method=="POST":
+  if not csrf_ok(): return "Invalid CSRF token",400
+  try:
+   data=request.form.to_dict()
+   data["consent_to_contact"]="1" if request.form.get("consent_to_contact") else "0"
+   lid,created,priority=save_lead(data,"manual")
+   flash("নতুন লিড সংরক্ষণ হয়েছে।","success")
+   return redirect("/leads")
+  except ValueError:
+   flash("বাজেটের তথ্য সঠিক নয়।","error")
+ return render_template("lead_form_admin.html")
+
 @app.get("/leads")
 @require_login
 def leads_page():
