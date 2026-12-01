@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from .db import connect,init_db
 from .scoring import score_lead
 load_dotenv()
-app=Flask(__name__)
+app=Flask(__name__,template_folder="../templates",static_folder="../static")
 app.config.update(SECRET_KEY=os.getenv("APP_SECRET_KEY") or secrets.token_hex(32),MAX_CONTENT_LENGTH=1024*1024,SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE="Lax",SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE","0")=="1")
 init_db()
 def clean(v,n=500): return str(v or "").strip()[:n]
