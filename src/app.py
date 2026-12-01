@@ -214,6 +214,23 @@ def own_form_webhook():
 def api_notifications():
  with connect() as db:return jsonify([dict(x) for x in db.execute("SELECT * FROM notifications ORDER BY created_at DESC LIMIT 100")])
 
+@app.get("/connections")
+@require_login
+def connections_page():
+    base = request.url_root.rstrip("/")
+    meta_ready = all(os.getenv(k, "") for k in ("META_VERIFY_TOKEN", "META_APP_SECRET", "META_PAGE_ACCESS_TOKEN"))
+    google_ready = bool(os.getenv("GOOGLE_LEAD_WEBHOOK_SECRET", ""))
+    own_ready = bool(os.getenv("WEBHOOK_SECRET", ""))
+    return render_template(
+        "connections.html",
+        callback_base=base,
+        meta_ready=meta_ready,
+        google_ready=google_ready,
+        own_ready=own_ready,
+        https=request.is_secure,
+        meta_app_id=bool(os.getenv("META_APP_ID", "")),
+    )
+
 @app.get("/notifications")
 @require_login
 def notifications_page():
