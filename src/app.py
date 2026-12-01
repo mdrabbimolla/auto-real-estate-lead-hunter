@@ -138,6 +138,24 @@ def webhook(provider):
 @require_admin
 def api_notifications():
  with connect() as db:return jsonify([dict(x) for x in db.execute("SELECT * FROM notifications ORDER BY created_at DESC LIMIT 100")])
+
+@app.get("/notifications")
+@require_login
+def notifications_page():
+ with connect() as db: rows=db.execute("SELECT * FROM notifications ORDER BY created_at DESC LIMIT 200").fetchall()
+ return render_template("notifications.html",notifications=rows)
+@app.post("/notifications/<int:notification_id>/read")
+@require_login
+def mark_notification_read(notification_id):
+ if not csrf_ok(): return "Invalid CSRF token",400
+ with connect() as db: db.execute("UPDATE notifications SET is_read=1 WHERE id=?",(notification_id,))
+ return redirect("/notifications")
+@app.post("/notifications/read-all")
+@require_login
+def mark_all_notifications_read():
+ if not csrf_ok(): return "Invalid CSRF token",400
+ with connect() as db: db.execute("UPDATE notifications SET is_read=1 WHERE is_read=0")
+ return redirect("/notifications")
 @app.get("/leads")
 @require_login
 def leads_page():
