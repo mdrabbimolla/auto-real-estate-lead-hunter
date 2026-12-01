@@ -20,7 +20,8 @@ def test_invalid_budget_rejected(client):
  assert r.status_code==400
 def test_login_and_project_create(client):
  assert client.get("/login").status_code==200
- assert client.post("/login",data={"username":"owner","password":"strong-test-password"}).status_code==302
+ with client.session_transaction() as s: login_csrf=s["csrf_token"]
+ assert client.post("/login",data={"csrf_token":login_csrf,"username":"owner","password":"strong-test-password"}).status_code==302
  assert client.get("/projects").status_code==200
  with client.session_transaction() as s:token=s["csrf_token"]
  assert client.post("/projects",data={"csrf_token":token,"name":"Rampura Heights","property_type":"Flat","area":"Rampura"}).status_code==302
