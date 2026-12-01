@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block content %}
+<h1>অ্যাকাউন্ট সংযোগ ও অনুমতি</h1>
+<p class="muted">এখান থেকে কোন সোর্স প্রস্তুত, কোন অনুমতি বাকি এবং কোথায় সংযোগ দিতে হবে তা দেখা যাবে। কোনো গোপন Token এই পেজে দেখানো হয় না।</p>
+<section class="panel">
+ <div class="section-head"><h2>Facebook / Meta Lead Ads</h2><span class="pill {{ 'hot' if meta_ready else 'warm' }}">{{ 'কনফিগার করা' if meta_ready else 'অনুমতি / সেটআপ বাকি' }}</span></div>
+ <p>Meta Developer App, Facebook Page-এর Lead Ads permission, Page access token এবং App Secret প্রয়োজন। সবকিছু সার্ভারের private environment-এ রাখতে হবে।</p>
+ <p><b>Webhook Callback:</b><br><code>{{ callback_base }}/api/webhooks/meta</code></p>
+ <p><b>Verification:</b> GET challenge এবং POST signature validation প্রস্তুত।{% if not https %} HTTPS hosting ছাড়া Meta callback গ্রহণ করবে না।{% endif %}</p>
+ <a class="primary inline" href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta Developer Console খুলুন</a>
+ <a class="secondary inline" href="https://www.facebook.com/business/help/179784206078075" target="_blank" rel="noopener">Lead Ads সম্পর্কে জানুন</a>
+</section>
+<section class="panel">
+ <div class="section-head"><h2>Google Ads Lead Forms</h2><span class="pill {{ 'hot' if google_ready else 'warm' }}">{{ 'Webhook Key সেট করা' if google_ready else 'Webhook Key বাকি' }}</span></div>
+ <p>Google Ads Lead Form-এর Webhook URL ও account-specific Google Key প্রয়োজন।</p>
+ <p><b>Webhook URL:</b><br><code>{{ callback_base }}/api/webhooks/google</code></p>
+ <p>Google test event গ্রহণ, Key যাচাই এবং Lead ID duplicate প্রতিরোধের কোড প্রস্তুত।{% if not https %} HTTPS hosting ছাড়া Google webhook কাজ করবে না।{% endif %}</p>
+ <a class="primary inline" href="https://ads.google.com/" target="_blank" rel="noopener">Google Ads খুলুন</a>
+ <a class="secondary inline" href="https://developers.google.com/google-ads/api/docs/lead-form-assets/webhook" target="_blank" rel="noopener">Webhook নির্দেশিকা</a>
+</section>
+<section class="panel">
+ <div class="section-head"><h2>নিজস্ব Lead Form</h2><span class="pill {{ 'hot' if own_ready else 'warm' }}">{{ 'Secret configured' if own_ready else 'Secret বাকি' }}</span></div>
+ <p>তোমার নিজের প্রচার, ওয়েবসাইট বা QR code-এ এই ফর্মের লিংক দিতে পারো। ক্রেতা নিজে তথ্য দিয়ে যোগাযোগের সম্মতি দিলে তবেই Lead জমা হবে।</p>
+ <p><b>Lead Form:</b> <a href="/lead-form">/lead-form</a></p>
+ <p><b>Webhook:</b> <code>{{ callback_base }}/api/webhooks/own-form</code></p>
+</section>
+<section class="panel">
+ <h2>অন্যান্য Public Website / Listing Sources</h2>
+ <span class="pill warm">অনুমোদিত Source যোগ করা বাকি</span>
+ <p>পরবর্তী সংস্করণে শুধু তোমার অনুমোদিত public listing/feed source যুক্ত করা হবে। Private Facebook group/profile, login bypass, CAPTCHA bypass বা অনুমতি ছাড়া ব্যক্তিগত ফোন নম্বর সংগ্রহ করা হবে না।</p>
+</section>
+<section class="panel">
+ <h2>নিরাপত্তা ও খরচ</h2>
+ <ul><li>কোনো Password, App Secret বা Access Token GitHub বা Chat-এ দেবে না।</li><li>Provider permission দিলে নিজ নিজ account থেকে authorize করতে হবে।</li><li>Webhook চালু করতে স্থায়ী HTTPS address প্রয়োজন।</li><li>এখন কোনো paid plan বা subscription চালু করা হয়নি।</li></ul>
+</section>
+{% endblock %}
