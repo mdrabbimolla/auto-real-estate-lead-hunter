@@ -54,3 +54,31 @@ def test_all_html_pages_render(client):
  assert client.get("/leads").status_code==200
  assert client.get("/notifications").status_code==200
  assert client.get("/static/app.css").status_code==200
+
+def test_google_webhook_validates_key_and_saves_lead(client,monkeypatch):
+ monkeypatch.setenv("GOOGLE_LEAD_WEBHOOK_SECRET","google-secret")
+ payload={"google_key":"google-secret","lead_id":"g-123","user_column_data":[{"column_id":"FULL_NAME","string_value":"Google Buyer"},{"column_id":"PHONE_NUMBER","string_value":"+8801700000000"},{"column_id":"PROPERTY_TYPE","string_value":"Flat"},{"column_id":"PREFERRED_LOCATION","string_value":"Banasree"},{"column_id":"CONTACT_CONSENT","string_value":"Yes"}]}
+ assert client.post("/api/webhooks/google",json={**payload,"google_key":"wrong"}).status_code==401
+ response=client.post("/api/webhooks/google",json=payload)
+ assert response.status_code==200 and response.json=={}
+ leads=client.get("/api/leads",headers={"Authorization":"Bearer test-token"}).json
+ assert len(leads)==1 and leads[0]["full_name"]=="Google Buyer" and leads[0]["consent_to_contact"]==1
+
+def test_google_webhook_deduplicates_lead_id(client,monkeypatch):
+ monkeypatch.setenv("GOOGLE_LEAD_WEBHOOK_SECRET","google-secret")
+ payload={"google_key":"google-secret","lead_id":"g-dup","user_column_data":[{"column_id":"FULL_NAME","string_value":"Buyer"}]}
+ assert client.post("/api/webhooks/google",json=payload).status_code==200
+ assert client.post("/api/webhooks/google",json=payload).status_code==200
+ assert len(client.get("/api/leads",headers={"Authorization":"Bearer test-token"}).json)==1
+
+def test_google_test_payload_is_acknowledged_without_storage(client,monkeypatch):
+ monkeypatch.setenv("GOOGLE_LEAD_WEBHOOK_SECRET","google-secret")
+ response=client.post("/api/webhooks/google",json={"google_key":"google-secret","is_test":True,"lead_id":"test-1"})
+ assert response.status_code==200 and response.json=={}
+ assert client.get("/api/leads",headers={"Authorization":"Bearer test-token"}).json==[]
+
+def test_meta_webhook_verification_challenge(client,monkeypatch):
+ monkeypatch.setenv("META_VERIFY_TOKEN","verify-me")
+ response=client.get("/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=12345")
+ assert response.status_code==200 and response.text=="12345"
+ assert client.get("/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=12345").status_code==403
