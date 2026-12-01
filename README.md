@@ -1,20 +1,36 @@
 # Auto Real Estate Lead Hunter
 
-Android-first lead intake and buyer-intent monitoring for Dhaka real estate.
+Android-first lead intake and buyer-intent management for Dhaka real estate.
 
-## Current status
-Initial project scaffold. This repository does not yet contain live source integrations or a production APK.
+## Implemented in the current foundation
+- Owner login using environment-configured credentials and secure session-cookie settings.
+- Mobile-first dashboard, lead list, project manager and public consent-based lead form.
+- SQLite storage for projects, leads, project matches and notifications.
+- Transparent 0-100 buyer-intent scoring with hot, warm and cold priorities.
+- Automatic project matching using area, property type and budget overlap.
+- Protected JSON API using a bearer token and shared-secret webhook intake endpoints.
+- Duplicate protection for provider event IDs while allowing multiple manual leads without an external ID.
+- GitHub Actions test workflow.
 
-## Planned capabilities
-- Multi-project catalog and project-to-lead matching
-- Lead intake from owner-controlled forms and authorized provider webhooks
-- Public-web monitoring only for sources whose terms and robots policies permit it
-- Lead deduplication, source attribution, buyer category and transparent 0-100 rules-based scoring
-- Hot-lead notifications and daily summaries
-- Android-friendly interface and APK build workflow
+## Not yet live
+This repository is not yet a production deployment or an APK. Facebook Lead Ads and Google Lead Forms are not connected. Webhook routes are generic intake endpoints, not verified Meta or Google integrations. No public website crawler, background scheduler, Android push notification service or 24/7 collector is enabled yet.
 
-## Privacy and compliance
-The system must not scrape private profiles/groups, bypass logins or CAPTCHAs, harvest personal phone numbers from unrelated public pages, or send unsolicited messages. Contact details are stored only when supplied directly by the person or through a provider flow with the required consent and permissions. Source adapters remain disabled until credentials and permissions are configured.
+Provider connections require the owner's official app/page permissions, provider-side configuration and secrets stored in deployment environment variables. Never paste secrets into chat or commit them to GitHub.
 
-## Development
-See `docs/architecture.md` and `.env.example`. Never commit API keys, access tokens, passwords, or real customer data.
+## Local setup
+1. Install Python 3.11 or newer.
+2. Install dependencies: `pip install -r requirements.txt`.
+3. Copy `.env.example` to `.env` and replace every example secret with unique random values.
+4. Set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `APP_SECRET_KEY`, `ADMIN_API_TOKEN`, and `WEBHOOK_SECRET`.
+5. Run: `python -m src.app`.
+6. Open `http://127.0.0.1:5000` and sign in.
+7. Share `/lead-form` only from a deployed HTTPS address.
+
+## Security and privacy
+The system must not scrape private profiles/groups, bypass logins or CAPTCHAs, harvest personal phone numbers from unrelated public pages, or send unsolicited messages. Contact details are collected through the owner's own form only when the person actively submits the form and agrees to contact. Provider data may be accepted only after the appropriate provider permissions and consent requirements are satisfied. Public-site monitoring must be limited to explicitly approved sources whose terms and robots policies permit it.
+
+## Android direction
+The current interface is responsive and installable as a web app when hosted on HTTPS. A signed APK build and device testing are still required before calling this an Android app release. A free hosting tier may sleep and cannot guarantee continuous 24/7 collection.
+
+## Tests
+Run `pytest -q`. The GitHub Actions workflow runs tests on pushes and pull requests to `main`.
