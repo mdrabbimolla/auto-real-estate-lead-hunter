@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block content %}
+<h1>নতুন লিড যোগ করুন</h1>
+<form class="panel form-grid" method="post">
+<input type="hidden" name="csrf_token" value="{{csrf_token}}">
+<label>নাম<input name="full_name" maxlength="120" required></label>
+<label>মোবাইল নম্বর<input name="phone" inputmode="tel" maxlength="40"></label>
+<label>ইমেইল<input name="email" type="email" maxlength="160"></label>
+<label>ক্রেতার ধরন<select name="buyer_type"><option value="">নির্বাচন করুন</option><option>ফ্ল্যাট ক্রেতা</option><option>ল্যান্ড শেয়ার অ্যাপার্টমেন্ট</option><option>জমি / প্লট ক্রেতা</option><option>প্রপার্টি বিনিয়োগকারী</option></select></label>
+<label>প্রপার্টির ধরন<select name="property_type"><option value="">নির্বাচন করুন</option><option>Flat</option><option>Land Share Apartment</option><option>Plot</option><option>Commercial</option></select></label>
+<label>পছন্দের এলাকা<input name="preferred_area" maxlength="120"></label>
+<label>সর্বনিম্ন বাজেট (টাকা)<input name="budget_min" type="number" min="0" step="1"></label>
+<label>সর্বোচ্চ বাজেট (টাকা)<input name="budget_max" type="number" min="0" step="1"></label>
+<label>কেনার সময়সীমা<input name="purchase_timeline" maxlength="120" placeholder="যেমন: ১-৩ মাস"></label>
+<label class="wide">নোট<textarea name="message" rows="3" maxlength="3000"></textarea></label>
+<label class="check wide"><input type="checkbox" name="consent_to_contact" value="1"> ক্রেতা যোগাযোগের সম্মতি দিয়েছেন</label>
+<div class="wide"><button class="primary" type="submit">লিড সংরক্ষণ করুন</button> <a class="secondary inline" href="/leads">বাতিল</a></div>
+</form>{% endblock %}
