@@ -6,7 +6,7 @@ from .db import connect,init_db
 from .scoring import score_lead
 load_dotenv()
 app=Flask(__name__)
-app.config.update(SECRET_KEY=os.getenv("APP_SECRET_KEY") or "development-only-change-me",MAX_CONTENT_LENGTH=1024*1024,SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE="Lax",SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE","0")=="1")
+app.config.update(SECRET_KEY=os.getenv("APP_SECRET_KEY") or secrets.token_hex(32),MAX_CONTENT_LENGTH=1024*1024,SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE="Lax",SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE","0")=="1")
 init_db()
 def clean(v,n=500): return str(v or "").strip()[:n]
 def require_admin(fn):
@@ -25,7 +25,7 @@ def require_login(fn):
 def csrf_ok(): return bool(session.get("csrf_token")) and hmac.compare_digest(session["csrf_token"],request.form.get("csrf_token",""))
 @app.context_processor
 def inject_csrf():
- if session.get("authenticated") and not session.get("csrf_token"): session["csrf_token"]=secrets.token_urlsafe(32)
+ if not session.get("csrf_token"): session["csrf_token"]=secrets.token_urlsafe(32)
  return {"csrf_token":session.get("csrf_token","")}
 @app.get("/health")
 def health(): return jsonify(status="ok",service="auto-real-estate-lead-hunter")
